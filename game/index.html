@@ -1,0 +1,822 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEON RAMEN — Spot the Difference</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; color: #eaf6f7; overflow-x: hidden;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    background:
+      radial-gradient(900px 480px at 18% -10%, rgba(255,93,162,.20), transparent 60%),
+      radial-gradient(900px 520px at 85% -10%, rgba(25,194,184,.20), transparent 60%),
+      linear-gradient(180deg, #04141c 0%, #06222e 55%, #03101a 100%);
+    display: flex; flex-direction: column; align-items: center; padding: 14px 10px 18px;
+  }
+  header {
+    width: min(1260px, 99vw); display: flex; align-items: center; gap: 14px;
+    flex-wrap: wrap; justify-content: space-between; margin-bottom: 10px;
+  }
+  .logo { line-height: 1.05; }
+  .logo h1 {
+    font-family: "Arial Black", Arial, sans-serif; font-size: 30px; letter-spacing: 2px;
+    color: #ff5da2; text-shadow: 0 0 6px rgba(255,93,162,.9), 0 0 22px rgba(255,93,162,.55);
+  }
+  .logo h1 span { color: #2ee6d6; text-shadow: 0 0 6px rgba(46,230,214,.9), 0 0 22px rgba(46,230,214,.5); }
+  .logo p { font-size: 12.5px; letter-spacing: 3.5px; color: #9fd8dc; text-transform: uppercase; margin-top: 3px; }
+  .hud { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .pill {
+    background: rgba(6,34,46,.85); border: 1.5px solid rgba(46,230,214,.55); border-radius: 999px;
+    padding: 8px 18px; font-weight: 800; letter-spacing: 1.5px; font-size: 17px; color: #d9fbff;
+    box-shadow: 0 0 14px rgba(46,230,214,.25), inset 0 0 12px rgba(46,230,214,.08);
+  }
+  .pill b { color: #ffd166; }
+  .pill.timer { border-color: rgba(255,93,162,.6); box-shadow: 0 0 14px rgba(255,93,162,.25); font-variant-numeric: tabular-nums; }
+  button {
+    font: inherit; font-weight: 800; letter-spacing: 1px; cursor: pointer; border-radius: 999px;
+    padding: 9px 18px; border: 1.5px solid rgba(255,209,102,.7); color: #ffe9b0;
+    background: linear-gradient(180deg, rgba(120,72,10,.55), rgba(70,40,4,.55));
+    box-shadow: 0 0 12px rgba(255,209,102,.22); transition: transform .08s, filter .15s;
+  }
+  button:hover { filter: brightness(1.25); }
+  button:active { transform: scale(.96); }
+  button:disabled { opacity: .38; cursor: default; filter: none; }
+  button.ghost { border-color: rgba(159,216,220,.45); color: #c9ecee; background: rgba(6,34,46,.7); box-shadow: none; }
+  #stage { position: relative; width: min(1260px, 99vw); }
+  canvas {
+    display: block; width: 100%; height: auto; border-radius: 18px; cursor: crosshair;
+    box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 0 0 1px rgba(46,230,214,.25), 0 0 34px rgba(255,93,162,.14);
+  }
+  canvas.shake { animation: shake .32s ease; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); } 20% { transform: translateX(-7px); }
+    45% { transform: translateX(6px); } 70% { transform: translateX(-4px); } 88% { transform: translateX(2px); }
+  }
+  #overlay {
+    position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: radial-gradient(560px 360px at 50% 46%, rgba(3,16,26,.28), rgba(3,16,26,.62));
+    border-radius: 18px; z-index: 3;
+  }
+  #overlay.show { display: flex; }
+  .card {
+    text-align: center; max-width: 560px; margin: 16px; padding: 30px 42px 26px; border-radius: 20px;
+    background: rgba(5,26,38,.90); border: 2px solid rgba(255,93,162,.65);
+    box-shadow: 0 0 34px rgba(255,93,162,.35), inset 0 0 26px rgba(46,230,214,.07);
+  }
+  .card h2 {
+    font-family: "Arial Black", Arial, sans-serif; font-size: 40px; letter-spacing: 2px; color: #ff5da2;
+    text-shadow: 0 0 8px rgba(255,93,162,.95), 0 0 30px rgba(255,93,162,.6);
+  }
+  .card h2 span { color: #2ee6d6; text-shadow: 0 0 8px rgba(46,230,214,.95), 0 0 30px rgba(46,230,214,.55); }
+  .card .sub { letter-spacing: 4px; color: #ffd166; font-weight: 800; font-size: 13px; margin: 6px 0 14px; text-transform: uppercase; }
+  .card p { color: #cfeef0; font-size: 15.5px; line-height: 1.55; }
+  .card .bigbtn {
+    margin-top: 18px; font-size: 19px; padding: 13px 38px; color: #1a0b14; border: none;
+    background: linear-gradient(180deg, #ff8fbe, #ff5da2); box-shadow: 0 0 24px rgba(255,93,162,.65);
+  }
+  .stamp {
+    display: inline-block; transform: rotate(-9deg); border: 4px solid #ff5da2; color: #ff8fbe;
+    border-radius: 14px; padding: 4px 20px 8px; font-size: 42px; font-weight: 900; letter-spacing: 6px;
+    text-shadow: 0 0 16px rgba(255,93,162,.8); box-shadow: 0 0 22px rgba(255,93,162,.45), inset 0 0 18px rgba(255,93,162,.25);
+    margin-bottom: 12px; background: rgba(255,93,162,.07);
+  }
+  .stats { display: flex; gap: 26px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+  .stats div { text-align: center; }
+  .stats .v { font-size: 27px; font-weight: 900; color: #ffd166; font-variant-numeric: tabular-nums; }
+  .stats .k { font-size: 11px; letter-spacing: 2.5px; color: #9fd8dc; text-transform: uppercase; margin-top: 2px; }
+  #toast {
+    position: absolute; left: 50%; top: 18px; transform: translateX(-50%) translateY(-8px); z-index: 4;
+    background: rgba(5,26,38,.92); border: 1.5px solid rgba(255,209,102,.75); color: #ffe9b0;
+    padding: 8px 20px; border-radius: 999px; font-weight: 800; letter-spacing: 1px; font-size: 15px;
+    opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  footer { margin-top: 10px; font-size: 12.5px; color: #7fb6bc; letter-spacing: .6px; text-align: center; }
+  footer b { color: #bfe8ea; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <h1>NEON <span>RAMEN</span></h1>
+    <p>Midnight noodle bar · spot the difference</p>
+  </div>
+  <div class="hud">
+    <div class="pill" id="counter">FOUND <b>0 / 7</b> · 7 TO GO</div>
+    <div class="pill timer" id="timer">⏱ 00:00</div>
+    <button id="hintBtn" type="button">💡 HINT ×3</button>
+    <button id="soundBtn" class="ghost" type="button">🔊</button>
+    <button id="restartBtn" class="ghost" type="button">↻ RESTART</button>
+  </div>
+</header>
+
+<div id="stage">
+  <canvas id="game" width="1260" height="660"></canvas>
+  <div id="toast"></div>
+  <div id="overlay"></div>
+</div>
+
+<footer>Click either picture where they differ · a wrong click costs <b>+5s</b> · keys: <b>arrows + Enter</b> aim, <b>H</b> hint, <b>R</b> restart, <b>M</b> mute</footer>
+
+<script>
+"use strict";
+/* NEON RAMEN — a midnight ramen stall, drawn twice in pure canvas code.
+   The two pictures differ in exactly 7 places. Click either side to mark one. */
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const counterEl = document.getElementById("counter");
+const timerEl = document.getElementById("timer");
+const hintBtn = document.getElementById("hintBtn");
+const soundBtn = document.getElementById("soundBtn");
+const overlay = document.getElementById("overlay");
+const toastEl = document.getElementById("toast");
+
+const PW = 615, PH = 640;                 // one picture, in scene units
+const PANELS = [{ x: 8, y: 10 }, { x: 637, y: 10 }];   // left = original, right = altered
+
+/* The 7 differences: centre + click radius, in scene units (same on both sides). */
+const DIFFS = [
+  { x: 200, y: 68,  r: 62, name: "the neon sign lost a letter" },
+  { x: 307, y: 282, r: 44, name: "the middle lantern changed colour" },
+  { x: 230, y: 322, r: 44, name: "the chef cat lost his hat" },
+  { x: 462, y: 440, r: 48, name: "the egg vanished from the bowl" },
+  { x: 546, y: 548, r: 44, name: "the menu price went up" },
+  { x: 532, y: 74,  r: 44, name: "the full moon became a crescent" },
+  { x: 130, y: 378, r: 48, name: "the soup pot stopped steaming" },
+];
+
+const params = new URLSearchParams(location.search);
+const SHOT = params.get("shot");          // start | play | hint | win — frozen states for screenshots
+
+let state = "start";                      // start | playing | win
+let found = new Set();
+let mistakes = 0, hintsLeft = 3, hintsUsed = 0;
+let penalty = 0, startedAt = 0, frozenElapsed = 0;
+let hintTarget = -1, hintUntil = 0;
+let wrongMark = null;                     // {side,x,y,until}
+let muted = false;
+let reticle = { x: 307, y: 330 }, keyboardAim = false;
+let toastTimer = 0;
+
+/* ---------- tiny helpers ---------- */
+function rr(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function circ(x, y, r, fill) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); if (fill) { ctx.fillStyle = fill; ctx.fill(); } }
+function ell(x, y, rx, ry, fill) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); if (fill) { ctx.fillStyle = fill; ctx.fill(); } }
+function line(x1, y1, x2, y2, stroke, w) {
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+  ctx.strokeStyle = stroke; ctx.lineWidth = w || 2; ctx.lineCap = "round"; ctx.stroke();
+}
+/* deterministic pseudo-random, so both pictures (and every frame) agree */
+function rnd(n) { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }
+function fmt(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  return String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
+}
+function elapsed() {
+  if (SHOT) return frozenElapsed;
+  if (state === "start") return 0;
+  if (state === "win") return frozenElapsed;
+  return (performance.now() - startedAt) / 1000 + penalty;
+}
+
+/* ---------- sound (WebAudio, no files) ---------- */
+let audio = null;
+function beep(freq, dur, type, vol, delay) {
+  if (muted) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = audio.currentTime + (delay || 0);
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.12, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(audio.destination); o.start(t0); o.stop(t0 + dur);
+  } catch (e) { /* silence is fine */ }
+}
+const sfxFound = () => { beep(880, .16, "sine", .14); beep(1318, .24, "sine", .12, .09); };
+const sfxWrong = () => beep(150, .22, "sawtooth", .07);
+const sfxWin = () => [523, 659, 784, 1046, 1318].forEach((f, i) => beep(f, .34, "triangle", .14, i * .13));
+
+/* ---------- the scene ---------- */
+function drawScene(ox, oy, variant, t) {
+  const alt = variant === 1;              // right-hand picture carries the 7 changes
+  ctx.save();
+  ctx.translate(ox, oy);
+  rr(0, 0, PW, PH, 16); ctx.clip();
+
+  /* night sky */
+  let g = ctx.createLinearGradient(0, 0, 0, PH);
+  g.addColorStop(0, "#052b3a"); g.addColorStop(.45, "#07384a"); g.addColorStop(.78, "#0a2c38"); g.addColorStop(1, "#061e29");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
+  for (let i = 0; i < 90; i++) {
+    const sx = rnd(i) * PW, sy = rnd(i + 500) * 300, tw = .35 + .65 * Math.abs(Math.sin(t * 1.4 + i));
+    ctx.globalAlpha = .25 + .6 * tw * rnd(i + 900);
+    circ(sx, sy, rnd(i + 77) * 1.6 + .5, "#dff6ff");
+  }
+  ctx.globalAlpha = 1;
+
+  /* moon — difference 6: full vs crescent */
+  const mx = 532, my = 74;
+  let mg = ctx.createRadialGradient(mx, my, 8, mx, my, 78);
+  mg.addColorStop(0, "rgba(255,240,190,.5)"); mg.addColorStop(1, "rgba(255,240,190,0)");
+  ctx.fillStyle = mg; ctx.fillRect(mx - 80, my - 80, 160, 160);
+  if (!alt) {
+    circ(mx, my, 33, "#f7ead0");
+    circ(mx - 11, my - 8, 6, "#e8d5ae"); circ(mx + 12, my + 10, 4.5, "#e8d5ae"); circ(mx + 4, my - 16, 3.5, "#ecd9b4");
+  } else {
+    ctx.beginPath();
+    ctx.arc(mx, my, 33, Math.PI * .32, Math.PI * 1.68, false);
+    ctx.arc(mx + 17, my - 4, 27, Math.PI * 1.62, Math.PI * .38, true);
+    ctx.closePath(); ctx.fillStyle = "#f7ead0"; ctx.fill();
+    circ(mx - 20, my + 16, 3, "#e8d5ae");
+  }
+
+  /* rooftops behind the stall */
+  const blocks = [[-10, 150, 120, 300], [96, 196, 92, 260], [430, 176, 96, 280], [512, 132, 118, 330]];
+  blocks.forEach((b, bi) => {
+    ctx.fillStyle = bi % 2 ? "#082a3a" : "#06222f";
+    ctx.fillRect(b[0], b[1], b[2], b[3]);
+    ctx.fillRect(b[0] + 8, b[1] - 12, b[2] * .4, 12);
+    for (let wy = b[1] + 18; wy < b[1] + b[3] - 16; wy += 30)
+      for (let wx = b[0] + 12; wx < b[0] + b[2] - 14; wx += 26)
+        if (rnd(wx * 3 + wy * 7) > .48) {
+          ctx.fillStyle = rnd(wx + wy) > .3 ? "rgba(255,205,120,.85)" : "rgba(140,230,225,.7)";
+          ctx.fillRect(wx, wy, 11, 15);
+        }
+  });
+  line(560, 132, 560, 96, "#0a2f40", 4); circ(560, 92, 4, "#ff5da2");   // antenna beacon
+  /* a small cyan sign on the far building */
+  ctx.save(); ctx.shadowColor = "#2ee6d6"; ctx.shadowBlur = 14;
+  rr(446, 196, 52, 30, 6); ctx.fillStyle = "#07222e"; ctx.fill();
+  ctx.strokeStyle = "#2ee6d6"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = "#a9fff4"; ctx.font = "900 17px Arial"; ctx.textAlign = "center";
+  ctx.fillText("24H", 472, 218); ctx.restore();
+
+  /* neon sign — difference 1: RAMEN vs RAMN */
+  ctx.save();
+  ctx.shadowColor = "#ff5da2"; ctx.shadowBlur = 24;
+  rr(24, 26, 288, 86, 14); ctx.fillStyle = "rgba(10,16,32,.92)"; ctx.fill();
+  ctx.strokeStyle = "#ff5da2"; ctx.lineWidth = 3; ctx.stroke();
+  ctx.shadowBlur = 18; ctx.fillStyle = "#ff7ab3"; ctx.textAlign = "left";
+  ctx.font = "900 54px 'Arial Black', Arial, sans-serif";
+  ctx.fillText(alt ? "RAMN" : "RAMEN", 42, 82);
+  ctx.shadowColor = "#2ee6d6"; ctx.shadowBlur = 12; ctx.fillStyle = "#8ff5ea";
+  ctx.font = "700 13px Arial"; ctx.fillText("M I D N I G H T   N O O D L E   B A R", 44, 103);
+  if (alt) { /* the dead tube where the E used to be */
+    ctx.shadowBlur = 0; ctx.strokeStyle = "rgba(255,122,179,.35)"; ctx.lineWidth = 3;
+    ctx.setLineDash([4, 6]); ctx.strokeRect(238, 44, 30, 40); ctx.setLineDash([]);
+    circ(253, 64, 2.4, "rgba(255,220,150,.9)");
+  }
+  ctx.restore();
+  line(60, 112, 60, 150, "#0d3444", 5); line(276, 112, 276, 150, "#0d3444", 5);
+
+  /* string lights */
+  for (let s = 0; s < 2; s++) {
+    const y0 = 118 + s * 26;
+    ctx.beginPath(); ctx.moveTo(-6, y0);
+    ctx.quadraticCurveTo(PW / 2, y0 + 44, PW + 6, y0 - 8);
+    ctx.strokeStyle = "rgba(10,40,52,.9)"; ctx.lineWidth = 2; ctx.stroke();
+    const cols = ["#ffd166", "#ff5da2", "#2ee6d6", "#ffb35c"];
+    for (let i = 0; i < 13; i++) {
+      const u = (i + .5) / 13;
+      const bx = -6 + (PW + 12) * u;
+      const by = (1 - u) * (1 - u) * y0 + 2 * (1 - u) * u * (y0 + 44) + u * u * (y0 - 8);
+      ctx.save(); ctx.shadowColor = cols[(i + s) % 4]; ctx.shadowBlur = 13;
+      circ(bx, by + 7, 4.6, cols[(i + s) % 4]); ctx.restore();
+      line(bx, by, bx, by + 3, "#0d3444", 2);
+    }
+  }
+
+  /* stall interior: warm back wall + noren curtains */
+  g = ctx.createLinearGradient(0, 205, 0, 480);
+  g.addColorStop(0, "#4a2c17"); g.addColorStop(1, "#2c1a0e");
+  ctx.fillStyle = g; ctx.fillRect(66, 205, 483, 278);
+  for (let i = 0; i < 4; i++) {
+    const nx = 84 + i * 114;
+    ctx.fillStyle = i % 2 ? "#1d3a6e" : "#22437e";
+    ctx.fillRect(nx, 212, 104, 96);
+    ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.fillRect(nx, 212, 10, 96);
+    circ(nx + 52, 252, 21, "rgba(240,246,255,.92)");
+    ctx.fillStyle = "#22437e"; ctx.font = "900 24px Arial"; ctx.textAlign = "center";
+    ctx.fillText("麺", nx + 52, 261);
+    ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.fillRect(nx, 300, 104, 8);
+  }
+
+  /* shelf of bottles, right of the curtains */
+  ctx.fillStyle = "#5d3a1e"; ctx.fillRect(436, 344, 104, 8);
+  const bottleCols = ["#2ee6d6", "#ff5da2", "#ffd166", "#7ee08a"];
+  bottleCols.forEach((c, i) => {
+    const bx = 446 + i * 25;
+    ctx.fillStyle = c; rr(bx, 312, 16, 32, 4); ctx.fill();
+    ctx.fillRect(bx + 5, 302, 6, 12);
+    ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(bx + 3, 318, 3, 20);
+  });
+  /* hanging order tags, left */
+  for (let i = 0; i < 3; i++) {
+    const tx = 92 + i * 34;
+    line(tx + 11, 308, tx + 11, 322, "#caa46a", 2);
+    ctx.fillStyle = "#f2e3c6"; rr(tx, 322, 22, 40, 3); ctx.fill();
+    ctx.fillStyle = "#8a5a2b"; ctx.font = "900 15px Arial"; ctx.textAlign = "center";
+    ctx.fillText(["塩", "醤", "味"][i], tx + 11, 348);
+  }
+
+  /* awning roof */
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(98, 150); ctx.lineTo(517, 150); ctx.lineTo(566, 220); ctx.lineTo(49, 220); ctx.closePath();
+  ctx.clip();
+  for (let i = 0; i < 12; i++) {
+    ctx.fillStyle = i % 2 ? "#f2e3c6" : "#0e7c86";
+    ctx.beginPath();
+    const x0 = 40 + i * 46;
+    ctx.moveTo(x0 + 26, 146); ctx.lineTo(x0 + 72, 146); ctx.lineTo(x0 + 46, 224); ctx.lineTo(x0, 224);
+    ctx.closePath(); ctx.fill();
+  }
+  g = ctx.createLinearGradient(0, 150, 0, 220);
+  g.addColorStop(0, "rgba(255,255,255,.14)"); g.addColorStop(1, "rgba(0,0,0,.28)");
+  ctx.fillStyle = g; ctx.fillRect(40, 146, 540, 80);
+  ctx.restore();
+  for (let i = 0; i < 12; i++) {           // scalloped edge
+    ctx.fillStyle = i % 2 ? "#e8d5ae" : "#0b6a73";
+    ctx.beginPath(); ctx.arc(70 + i * 43.5, 220, 22, 0, Math.PI); ctx.fill();
+  }
+  ctx.fillStyle = "#6b4423"; ctx.fillRect(92, 140, 431, 12);   // ridge beam
+  /* tiny cat asleep on the roof */
+  ell(468, 134, 26, 12, "#10222e"); circ(492, 128, 11, "#10222e");
+  ctx.beginPath(); ctx.moveTo(486, 120); ctx.lineTo(489, 108); ctx.lineTo(495, 118); ctx.closePath(); ctx.fillStyle = "#10222e"; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(496, 118); ctx.lineTo(501, 108); ctx.lineTo(504, 120); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.arc(446, 128, 12, Math.PI * .9, Math.PI * 1.9); ctx.strokeStyle = "#10222e"; ctx.lineWidth = 6; ctx.stroke();
+
+  /* posts */
+  ctx.fillStyle = "#5d3a1e"; ctx.fillRect(58, 218, 14, 366); ctx.fillRect(543, 218, 14, 366);
+  ctx.fillStyle = "rgba(255,255,255,.10)"; ctx.fillRect(58, 218, 4, 366); ctx.fillRect(543, 218, 4, 366);
+
+  /* lanterns — difference 2: the middle one turns teal */
+  const lanterns = [
+    { x: 140, y: 272, c: "#e8442e", glow: "rgba(255,110,60,.55)" },
+    { x: 307, y: 282, c: alt ? "#12b5a5" : "#e8442e", glow: alt ? "rgba(46,230,214,.55)" : "rgba(255,110,60,.55)" },
+    { x: 475, y: 272, c: "#e8442e", glow: "rgba(255,110,60,.55)" },
+  ];
+  lanterns.forEach((L, i) => {
+    const sway = Math.sin(t * 1.6 + i * 2.1) * 2.2;
+    const lx = L.x + sway;
+    line(L.x, 220, lx, L.y - 38, "#2a1c10", 2.5);
+    let lg = ctx.createRadialGradient(lx, L.y, 6, lx, L.y, 74);
+    lg.addColorStop(0, L.glow); lg.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = lg; ctx.fillRect(lx - 76, L.y - 76, 152, 152);
+    ell(lx, L.y, 31, 37, L.c);
+    ctx.save(); ctx.beginPath(); ctx.ellipse(lx, L.y, 31, 37, 0, 0, Math.PI * 2); ctx.clip();
+    ctx.strokeStyle = "rgba(0,0,0,.22)"; ctx.lineWidth = 2;
+    [-20, -10, 0, 10, 20].forEach(dx => {
+      ctx.beginPath(); ctx.ellipse(lx + dx, L.y, 12, 38, 0, 0, Math.PI * 2); ctx.stroke();
+    });
+    ell(lx - 10, L.y - 14, 9, 15, "rgba(255,255,255,.28)");
+    ctx.restore();
+    ctx.fillStyle = "#2a1c10"; ctx.fillRect(lx - 11, L.y - 42, 22, 8); ctx.fillRect(lx - 11, L.y + 34, 22, 8);
+    ctx.fillStyle = "rgba(255,240,210,.95)"; ctx.font = "900 26px Arial"; ctx.textAlign = "center";
+    ctx.fillText("麺", lx, L.y + 9);
+    line(lx, L.y + 42, lx, L.y + 56, "#ffd166", 3);
+    circ(lx, L.y + 60, 4, "#ffd166");
+  });
+  /* chef cat — difference 3: his hat */
+  const cx = 230, cy = 384;
+  ctx.beginPath();                        // tail curling round the counter
+  ctx.arc(158, 452, 26, Math.PI * .1, Math.PI * 1.25);
+  ctx.strokeStyle = "#e07f35"; ctx.lineWidth = 13; ctx.lineCap = "round"; ctx.stroke();
+  ctx.beginPath(); ctx.arc(158, 452, 26, Math.PI * 1.05, Math.PI * 1.25);
+  ctx.strokeStyle = "#f7ead0"; ctx.lineWidth = 13; ctx.stroke();
+  ctx.fillStyle = "#f4f1e8";              // apron body
+  ctx.beginPath(); ctx.moveTo(cx - 46, 486); ctx.lineTo(cx - 38, 428);
+  ctx.quadraticCurveTo(cx, 410, cx + 38, 428); ctx.lineTo(cx + 46, 486); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#0e7c86";              // neckerchief
+  ctx.beginPath(); ctx.moveTo(cx - 24, 424); ctx.lineTo(cx + 24, 424); ctx.lineTo(cx, 452); ctx.closePath(); ctx.fill();
+  circ(cx + 52, 438, 15, "#f59b4c");      // paw holding a ladle
+  line(cx + 58, 432, cx + 88, 392, "#8a5a2b", 6);
+  ell(cx + 92, 388, 13, 9, "#c8d6da");
+  circ(cx - 50, 462, 14, "#f59b4c");      // paw on the counter
+  /* ears, then head */
+  [[cx - 38, -1], [cx + 38, 1]].forEach(([ex, s]) => {
+    ctx.beginPath();
+    ctx.moveTo(ex - 16 * s, cy - 34); ctx.lineTo(ex + 2 * s, cy - 74); ctx.lineTo(ex + 20 * s, cy - 30);
+    ctx.closePath(); ctx.fillStyle = "#f59b4c"; ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(ex - 7 * s, cy - 38); ctx.lineTo(ex + 2 * s, cy - 62); ctx.lineTo(ex + 12 * s, cy - 36);
+    ctx.closePath(); ctx.fillStyle = "#ffb3c2"; ctx.fill();
+  });
+  circ(cx, cy, 54, "#f59b4c");
+  ctx.strokeStyle = "#d96f26"; ctx.lineWidth = 5; ctx.lineCap = "round";
+  [-18, 0, 18].forEach(dx => line(cx + dx, cy - 52, cx + dx, cy - 38, "#d96f26", 5));
+  [-1, 1].forEach(s => {
+    line(cx + s * 48, cy - 8, cx + s * 36, cy - 4, "#d96f26", 5);
+    line(cx + s * 49, cy + 8, cx + s * 37, cy + 10, "#d96f26", 5);
+  });
+  ell(cx, cy + 26, 27, 19, "#fdeed3");    // muzzle
+  ctx.beginPath();                        // nose + mouth
+  ctx.moveTo(cx - 7, cy + 14); ctx.lineTo(cx + 7, cy + 14); ctx.lineTo(cx, cy + 22); ctx.closePath();
+  ctx.fillStyle = "#e85d75"; ctx.fill();
+  ctx.strokeStyle = "#7a3b14"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(cx - 8, cy + 22, 8, Math.PI * .15, Math.PI * .95); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx + 8, cy + 22, 8, Math.PI * .05, Math.PI * .85); ctx.stroke();
+  [-1, 1].forEach(s => {                  // happy closed eyes + blush + whiskers
+    ctx.beginPath(); ctx.arc(cx + s * 24, cy - 6, 10, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.strokeStyle = "#4a2408"; ctx.lineWidth = 4.5; ctx.stroke();
+    ell(cx + s * 40, cy + 16, 9, 5.5, "rgba(255,110,130,.55)");
+    line(cx + s * 30, cy + 20, cx + s * 62, cy + 14, "rgba(255,250,240,.85)", 2);
+    line(cx + s * 30, cy + 27, cx + s * 60, cy + 30, "rgba(255,250,240,.85)", 2);
+  });
+  if (!alt) {                             // the chef hat (gone on the right)
+    ctx.fillStyle = "#ffffff";
+    circ(cx - 26, cy - 66, 21, "#ffffff"); circ(cx, cy - 76, 25, "#ffffff"); circ(cx + 26, cy - 66, 21, "#ffffff");
+    ctx.fillRect(cx - 40, cy - 70, 80, 26);
+    ctx.fillStyle = "#e8eef2"; ctx.fillRect(cx - 40, cy - 52, 80, 9);
+    ctx.fillStyle = "#ff5da2"; ctx.fillRect(cx - 40, cy - 46, 80, 4);
+  }
+
+  /* soup pot — difference 7: its steam */
+  const px = 130;
+  if (!alt) {
+    ctx.save(); ctx.lineCap = "round";
+    for (let i = 0; i < 3; i++) {
+      const sx = px - 26 + i * 26, ph = t * 1.7 + i * 2.1;
+      ctx.beginPath();
+      for (let k = 0; k <= 20; k++) {
+        const u = k / 20;
+        const wx = sx + Math.sin(u * 5.2 + ph) * 9 * u;
+        const wy = 414 - u * 82;
+        k === 0 ? ctx.moveTo(wx, wy) : ctx.lineTo(wx, wy);
+      }
+      ctx.strokeStyle = "rgba(235,250,255," + (0.75 - i * 0.14) + ")";
+      ctx.lineWidth = 7 - i; ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ell(px, 470, 40, 8, "#12303e");                       // burner
+  [-18, 0, 18].forEach(dx => {                          // blue flames
+    ctx.beginPath(); ctx.moveTo(px + dx - 7, 468);
+    ctx.quadraticCurveTo(px + dx, 446 + Math.sin(t * 9 + dx) * 3, px + dx + 7, 468);
+    ctx.closePath(); ctx.fillStyle = "rgba(80,180,255,.85)"; ctx.fill();
+  });
+  ctx.beginPath();                                      // pot body
+  ctx.moveTo(px - 54, 424); ctx.lineTo(px + 54, 424); ctx.lineTo(px + 46, 468); ctx.lineTo(px - 46, 468);
+  ctx.closePath();
+  g = ctx.createLinearGradient(px - 54, 0, px + 54, 0);
+  g.addColorStop(0, "#7d939e"); g.addColorStop(.35, "#d7e5ea"); g.addColorStop(.65, "#93aab4"); g.addColorStop(1, "#637b86");
+  ctx.fillStyle = g; ctx.fill();
+  ell(px, 424, 54, 13, "#e8f2f5");
+  ell(px, 424, 46, 10, "#e8a34c");                      // broth
+  ell(px - 16, 422, 12, 4, "#f7c877"); ell(px + 18, 426, 10, 3.5, "#f7c877");
+  ctx.strokeStyle = "#546e79"; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(px - 58, 438, 10, Math.PI * .5, Math.PI * 1.5); ctx.stroke();
+  ctx.beginPath(); ctx.arc(px + 58, 438, 10, Math.PI * 1.5, Math.PI * .5); ctx.stroke();
+
+  /* counter */
+  ctx.fillStyle = "#8a5a2b"; ctx.fillRect(48, 466, 519, 17);
+  ctx.fillStyle = "#a9743c"; ctx.fillRect(48, 466, 519, 6);
+  for (let i = 0; i < 13; i++) {
+    ctx.fillStyle = i % 2 ? "#5d3a1e" : "#6b4423";
+    ctx.fillRect(58 + i * 38.5, 483, 38.5, 98);
+    ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.fillRect(58 + i * 38.5, 483, 3, 98);
+  }
+  ctx.save(); ctx.shadowColor = "#ff5da2"; ctx.shadowBlur = 13;
+  rr(228, 512, 160, 40, 9); ctx.fillStyle = "#101828"; ctx.fill();
+  ctx.strokeStyle = "#ff5da2"; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.fillStyle = "#ff8fbe"; ctx.font = "900 21px Arial"; ctx.textAlign = "center";
+  ctx.fillText("NEON RAMEN", 308, 540); ctx.restore();
+
+  /* small things on the counter */
+  ctx.fillStyle = "#22437e"; rr(330, 428, 26, 38, 4); ctx.fill();      // chopstick jar
+  for (let i = 0; i < 4; i++) line(336 + i * 5, 430, 330 + i * 7, 398, "#caa46a", 3);
+  ctx.fillStyle = "#3a2410"; rr(368, 434, 15, 32, 4); ctx.fill();      // soy bottle
+  ctx.fillStyle = "#e8442e"; ctx.fillRect(372, 426, 7, 9);
+  ell(404, 460, 26, 8, "#e8eef2");                                     // gyoza plate
+  [-14, 0, 14].forEach(dx => {
+    ctx.beginPath(); ctx.arc(404 + dx, 458, 10, Math.PI, 0); ctx.closePath();
+    ctx.fillStyle = "#f2cf9a"; ctx.fill();
+    ctx.strokeStyle = "#c98f4e"; ctx.lineWidth = 2; ctx.stroke();
+  });
+
+  /* the customer's bowl — difference 4: the egg */
+  const bx = 462, by = 446;
+  ctx.save(); ctx.lineCap = "round";                                   // bowl steam (both sides)
+  for (let i = 0; i < 2; i++) {
+    ctx.beginPath();
+    for (let k = 0; k <= 16; k++) {
+      const u = k / 16;
+      const wx = bx - 14 + i * 28 + Math.sin(u * 5 + t * 2 + i * 2) * 6 * u;
+      const wy = by - 18 - u * 44;
+      k === 0 ? ctx.moveTo(wx, wy) : ctx.lineTo(wx, wy);
+    }
+    ctx.strokeStyle = "rgba(235,250,255,.55)"; ctx.lineWidth = 5; ctx.stroke();
+  }
+  ctx.restore();
+  line(bx + 34, by - 66, bx + 66, by - 96, "#8a5a2b", 4.5);            // chopsticks lifting noodles
+  line(bx + 40, by - 62, bx + 74, by - 88, "#8a5a2b", 4.5);
+  ctx.strokeStyle = "#f7d774"; ctx.lineWidth = 4; ctx.lineCap = "round";
+  [-6, 0, 6].forEach(dx => {
+    ctx.beginPath(); ctx.moveTo(bx + 36 + dx, by - 64);
+    ctx.quadraticCurveTo(bx + 30 + dx, by - 34, bx + 34 + dx, by - 12); ctx.stroke();
+  });
+  ctx.beginPath();                                                     // bowl
+  ctx.moveTo(bx - 58, by); ctx.quadraticCurveTo(bx - 52, by + 34, bx - 24, by + 38);
+  ctx.lineTo(bx + 24, by + 38); ctx.quadraticCurveTo(bx + 52, by + 34, bx + 58, by);
+  ctx.closePath(); ctx.fillStyle = "#173f66"; ctx.fill();
+  ctx.save(); ctx.clip();
+  ctx.fillStyle = "#ff5da2"; ctx.fillRect(bx - 58, by + 14, 116, 7);
+  ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.fillRect(bx - 58, by + 26, 116, 4);
+  ctx.restore();
+  ell(bx, by, 58, 14, "#f4f1e8");
+  ell(bx, by, 51, 11.5, "#e8a34c");                                    // broth
+  ctx.strokeStyle = "#f7d774"; ctx.lineWidth = 4;
+  [[-28, 0], [-4, 3], [20, -2]].forEach(([dx, dy]) => {
+    ctx.beginPath(); ctx.arc(bx + dx, by + dy, 11, Math.PI * .1, Math.PI * 1.5); ctx.stroke();
+  });
+  circ(bx - 38, by - 3, 9, "#ffffff");                                // narutomaki
+  ctx.beginPath(); ctx.arc(bx - 38, by - 3, 5, 0, Math.PI * 1.6);
+  ctx.strokeStyle = "#ff5da2"; ctx.lineWidth = 3; ctx.stroke();
+  [[8, -6], [16, 2], [-14, 5], [30, 4]].forEach(([dx, dy]) => circ(bx + dx, by + dy, 3, "#57b25e"));
+  if (!alt) {                                                          // ajitama egg halves
+    [[-8, -7], [14, -8]].forEach(([dx, dy]) => {
+      ell(bx + dx, by + dy, 13, 9.5, "#fff8ec");
+      ell(bx + dx, by + dy, 6.5, 5, "#f59b2e");
+      ell(bx + dx - 2, by + dy - 2, 2.4, 1.8, "#ffc46b");
+    });
+  }
+
+  /* customer, back to us, slurping happily */
+  circ(418, 516, 27, "#2b2b3a");                                       // hair
+  ell(418, 540, 13, 10, "#f2c49b");                                    // neck
+  ctx.beginPath();
+  ctx.moveTo(374, 614); ctx.quadraticCurveTo(380, 548, 418, 544);
+  ctx.quadraticCurveTo(456, 548, 462, 614); ctx.closePath();
+  ctx.fillStyle = "#7a2e4d"; ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.14)"; ctx.fillRect(374, 586, 88, 7);
+  line(448, 566, 466, 514, "#7a2e4d", 17);                              // arm up to the bowl
+  circ(468, 510, 9, "#f2c49b");
+
+  /* ground, puddles, crates, stools */
+  g = ctx.createLinearGradient(0, 578, 0, PH);
+  g.addColorStop(0, "#0c2b38"); g.addColorStop(1, "#05161f");
+  ctx.fillStyle = g; ctx.fillRect(0, 578, PW, PH - 578);
+  [[150, 612, 96, "#ff5da2"], [330, 626, 120, "#2ee6d6"], [492, 610, 74, "#ffd166"]].forEach(([x, y, w, c]) => {
+    ell(x, y, w / 2, 9, "rgba(120,200,220,.14)");
+    ctx.save(); ctx.globalAlpha = .5; ctx.fillStyle = c;
+    for (let i = 0; i < 5; i++) ctx.fillRect(x - w / 2 + 8 + rnd(x + i) * (w - 30), y - 4 + i * 2.4, 14 + rnd(i + x) * 22, 2);
+    ctx.restore();
+  });
+  [[16, 540], [16, 584], [58, 584]].forEach(([x, y], i) => {           // crates
+    ctx.fillStyle = i % 2 ? "#6b4423" : "#7a4f27"; ctx.fillRect(x, y, 42, 42);
+    ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = 3; ctx.strokeRect(x + 3, y + 3, 36, 36);
+    line(x + 3, y + 3, x + 39, y + 39, "rgba(0,0,0,.25)", 3);
+  });
+  circ(37, 532, 9, "#57b25e"); circ(24, 538, 7, "#3f9142"); circ(50, 538, 7, "#7ee08a");  // greens in the top crate
+  [180, 300].forEach(sx => {                                           // stools
+    ell(sx, 596, 30, 10, "#a9743c"); ell(sx, 592, 30, 10, "#c98f4e");
+    line(sx - 20, 600, sx - 26, 634, "#5d3a1e", 6); line(sx + 20, 600, sx + 26, 634, "#5d3a1e", 6);
+    line(sx - 23, 620, sx + 23, 620, "#5d3a1e", 4);
+  });
+
+  /* menu board — difference 5: the price */
+  ctx.save();
+  ctx.translate(546, 548); ctx.rotate(-.035);
+  ctx.fillStyle = "#4a2c17";
+  ctx.beginPath(); ctx.moveTo(-46, 66); ctx.lineTo(-38, -62); ctx.lineTo(38, -62); ctx.lineTo(46, 66); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#14282e"; ctx.fillRect(-36, -54, 72, 104);
+  ctx.strokeStyle = "rgba(240,246,255,.5)"; ctx.lineWidth = 2; ctx.strokeRect(-36, -54, 72, 104);
+  ctx.textAlign = "center"; ctx.fillStyle = "#ffd166";
+  ctx.font = "900 17px Arial"; ctx.fillText("MENU", 0, -32);
+  line(-24, -24, 24, -24, "rgba(255,209,102,.6)", 2);
+  ctx.fillStyle = "#eaf6f7"; ctx.font = "700 13px Arial";
+  ctx.fillText("RAMEN", 0, -6);
+  ctx.fillStyle = "#ff8fbe"; ctx.font = "900 21px Arial";
+  ctx.fillText(alt ? "¥900" : "¥800", 0, 18);
+  ctx.fillStyle = "#bfe8ea"; ctx.font = "700 12px Arial";
+  ctx.fillText("GYOZA ¥400", 0, 38);
+  ctx.restore();
+
+  /* warm light wash + vignette */
+  g = ctx.createRadialGradient(307, 380, 60, 307, 380, 430);
+  g.addColorStop(0, "rgba(255,180,90,.13)"); g.addColorStop(1, "rgba(0,0,0,.20)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, PW, PH);
+
+  ctx.restore();
+  /* panel frame */
+  ctx.save(); ctx.translate(ox, oy);
+  rr(0, 0, PW, PH, 16);
+  ctx.strokeStyle = variant === 0 ? "rgba(46,230,214,.75)" : "rgba(255,93,162,.75)";
+  ctx.lineWidth = 3; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 12; ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = variant === 0 ? "#2ee6d6" : "#ff8fbe";
+  ctx.font = "900 14px Arial"; ctx.textAlign = "left";
+  ctx.fillText(variant === 0 ? "① ORIGINAL" : "② ALTERED", 16, PH - 14);
+  ctx.restore();
+}
+
+/* markers, hint pulse, wrong-click X, keyboard reticle */
+function drawOverlays(t) {
+  PANELS.forEach((p) => {
+    found.forEach(i => {
+      const d = DIFFS[i], x = p.x + d.x, y = p.y + d.y, r = d.r * .78;
+      ctx.save();
+      ctx.shadowColor = "#2ee6d6"; ctx.shadowBlur = 16;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.strokeStyle = "#2ee6d6"; ctx.lineWidth = 4.5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, r + 5, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.shadowBlur = 0;
+      circ(x + r * .72, y - r * .72, 13, "#ff5da2");
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(x + r * .72, y - r * .72, 13, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.font = "900 15px Arial"; ctx.textAlign = "center";
+      ctx.fillText(String(i + 1), x + r * .72, y - r * .72 + 5.5);
+      ctx.restore();
+    });
+    if (hintTarget >= 0 && (SHOT === "hint" || performance.now() < hintUntil)) {
+      const d = DIFFS[hintTarget], x = p.x + d.x, y = p.y + d.y;
+      const pulse = SHOT ? .5 : (Math.sin(t * 7) + 1) / 2;
+      ctx.save();
+      ctx.shadowColor = "#ffd166"; ctx.shadowBlur = 20;
+      ctx.beginPath(); ctx.arc(x, y, d.r * (.85 + pulse * .22), 0, Math.PI * 2);
+      ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 5; ctx.setLineDash([12, 9]); ctx.stroke();
+      ctx.restore();
+    }
+  });
+  if (wrongMark && performance.now() < wrongMark.until) {
+    const p = PANELS[wrongMark.side], x = p.x + wrongMark.x, y = p.y + wrongMark.y;
+    ctx.save(); ctx.shadowColor = "#ff4040"; ctx.shadowBlur = 14;
+    line(x - 13, y - 13, x + 13, y + 13, "#ff5252", 6);
+    line(x + 13, y - 13, x - 13, y + 13, "#ff5252", 6);
+    ctx.restore();
+  }
+  if (keyboardAim && state === "playing") {
+    const x = PANELS[0].x + reticle.x, y = PANELS[0].y + reticle.y;
+    ctx.save(); ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 2.5; ctx.shadowColor = "#ffd166"; ctx.shadowBlur = 8;
+    ctx.beginPath(); ctx.arc(x, y, 17, 0, Math.PI * 2); ctx.stroke();
+    line(x - 25, y, x - 9, y, "#ffd166", 2.5); line(x + 9, y, x + 25, y, "#ffd166", 2.5);
+    line(x, y - 25, x, y - 9, "#ffd166", 2.5); line(x, y + 9, x, y + 25, "#ffd166", 2.5);
+    ctx.restore();
+  }
+}
+
+function draw(t) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawScene(PANELS[0].x, PANELS[0].y, 0, t);
+  drawScene(PANELS[1].x, PANELS[1].y, 1, t);
+  drawOverlays(t);
+  const left = DIFFS.length - found.size;
+  counterEl.innerHTML = "FOUND <b>" + found.size + " / " + DIFFS.length + "</b> · " + left + " TO GO";
+  timerEl.textContent = "⏱ " + fmt(elapsed());
+  hintBtn.textContent = "💡 HINT ×" + hintsLeft;
+  hintBtn.disabled = hintsLeft <= 0 || state !== "playing";
+}
+
+
+/* ---------- game flow ---------- */
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1900);
+}
+function rating() {
+  const score = elapsed() + mistakes * 10 + hintsUsed * 15;
+  return score < 180 ? "S ★★★" : score < 270 ? "A ★★☆" : score < 400 ? "B ★☆☆" : "C ☆☆☆";
+}
+function showStart() {
+  state = "start";
+  overlay.innerHTML =
+    '<div class="card"><h2>NEON <span>RAMEN</span></h2>' +
+    '<div class="sub">霓虹拉面摊 · Spot the Difference</div>' +
+    '<p>Midnight at the little ramen stall. The two pictures look the same…<br>' +
+    'but <b style="color:#ffd166">7 things</b> quietly changed. Click either picture ' +
+    'where they differ. A wrong click costs <b style="color:#ff8fbe">+5 seconds</b> — ' +
+    'and you only get <b style="color:#ffd166">3 hints</b>.</p>' +
+    '<button class="bigbtn" id="startBtn" type="button">🍜 START SLURPING</button></div>';
+  overlay.classList.add("show");
+  document.getElementById("startBtn").addEventListener("click", startGame);
+}
+function showWin() {
+  state = "win";
+  frozenElapsed = SHOT ? frozenElapsed : (performance.now() - startedAt) / 1000 + penalty;
+  overlay.innerHTML =
+    '<div class="card"><div class="stamp">完食！</div>' +
+    '<h2 style="font-size:32px">ALL <span>7 FOUND!</span></h2>' +
+    '<div class="sub">Every last difference, spotted</div>' +
+    '<div class="stats">' +
+    '<div><div class="v">' + fmt(elapsed()) + '</div><div class="k">Time</div></div>' +
+    '<div><div class="v">' + rating() + '</div><div class="k">Rating</div></div>' +
+    '<div><div class="v">' + mistakes + '</div><div class="k">Wrong clicks</div></div>' +
+    '<div><div class="v">' + hintsUsed + '</div><div class="k">Hints used</div></div>' +
+    '</div>' +
+    '<button class="bigbtn" id="againBtn" type="button">↻ PLAY AGAIN</button></div>';
+  overlay.classList.add("show");
+  document.getElementById("againBtn").addEventListener("click", startGame);
+}
+function startGame() {
+  found = new Set(); mistakes = 0; hintsLeft = 3; hintsUsed = 0;
+  penalty = 0; hintTarget = -1; wrongMark = null;
+  startedAt = performance.now(); state = "playing";
+  overlay.classList.remove("show"); overlay.innerHTML = "";
+  toast("Find all 7 differences! 🍜");
+}
+function guess(side, lx, ly) {
+  if (state !== "playing") return;
+  for (let i = 0; i < DIFFS.length; i++) {
+    if (found.has(i)) continue;
+    const d = DIFFS[i];
+    if (Math.hypot(lx - d.x, ly - d.y) <= d.r) {
+      found.add(i);
+      if (hintTarget === i) hintTarget = -1;
+      sfxFound();
+      toast("✔ " + (i + 1) + " — " + d.name + "!");
+      if (found.size === DIFFS.length) { sfxWin(); showWin(); }
+      return;
+    }
+  }
+  mistakes++; penalty += 5;
+  wrongMark = { side, x: lx, y: ly, until: performance.now() + 650 };
+  canvas.classList.remove("shake"); void canvas.offsetWidth; canvas.classList.add("shake");
+  sfxWrong();
+  toast("✖ Not there… +5s");
+}
+function useHint() {
+  if (state !== "playing" || hintsLeft <= 0) return;
+  const left = DIFFS.map((d, i) => i).filter(i => !found.has(i));
+  if (!left.length) return;
+  hintTarget = left[Math.floor(Math.random() * left.length)];
+  hintUntil = performance.now() + 2200;
+  hintsLeft--; hintsUsed++;
+  beep(1174, .2, "sine", .1);
+  toast("💡 Look inside the golden ring…");
+}
+
+canvas.addEventListener("pointerdown", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const x = (e.clientX - rect.left) * canvas.width / rect.width;
+  const y = (e.clientY - rect.top) * canvas.height / rect.height;
+  for (let side = 0; side < 2; side++) {
+    const lx = x - PANELS[side].x, ly = y - PANELS[side].y;
+    if (lx >= 0 && lx <= PW && ly >= 0 && ly <= PH) { keyboardAim = false; guess(side, lx, ly); return; }
+  }
+});
+hintBtn.addEventListener("click", useHint);
+document.getElementById("restartBtn").addEventListener("click", () => { if (!SHOT) startGame(); });
+soundBtn.addEventListener("click", () => { muted = !muted; soundBtn.textContent = muted ? "🔇" : "🔊"; });
+
+document.addEventListener("keydown", (e) => {
+  const k = e.key.toLowerCase();
+  if (k === "m") { muted = !muted; soundBtn.textContent = muted ? "🔇" : "🔊"; return; }
+  if (SHOT) return;
+  if (state !== "playing") {
+    if (k === "enter" || k === " ") { e.preventDefault(); startGame(); }
+    return;
+  }
+  const step = e.shiftKey ? 34 : 13;
+  if (k.startsWith("arrow")) {
+    e.preventDefault(); keyboardAim = true;
+    if (k === "arrowleft") reticle.x -= step;
+    if (k === "arrowright") reticle.x += step;
+    if (k === "arrowup") reticle.y -= step;
+    if (k === "arrowdown") reticle.y += step;
+    reticle.x = Math.max(8, Math.min(PW - 8, reticle.x));
+    reticle.y = Math.max(8, Math.min(PH - 8, reticle.y));
+  } else if (k === "enter" || k === " ") {
+    e.preventDefault(); keyboardAim = true; guess(0, reticle.x, reticle.y);
+  } else if (k === "h") useHint();
+  else if (k === "r") startGame();
+});
+
+/* ---------- screenshot states (?shot=start|play|hint|win) ---------- */
+if (SHOT === "start") { showStart(); }
+else if (SHOT === "play") {
+  state = "playing"; found = new Set([0, 1, 3]); mistakes = 1; frozenElapsed = 83;
+}
+else if (SHOT === "hint") {
+  state = "playing"; found = new Set([0, 3]); hintsLeft = 2; hintsUsed = 1;
+  hintTarget = 1; frozenElapsed = 47;
+  toastEl.textContent = "💡 Look inside the golden ring…";
+  toastEl.classList.add("show");
+}
+else if (SHOT === "win") {
+  found = new Set([0, 1, 2, 3, 4, 5, 6]); mistakes = 1; hintsUsed = 1; hintsLeft = 2;
+  frozenElapsed = 127; showWin();
+}
+else showStart();
+
+/* one render loop: animated steam, swaying lanterns, twinkling stars */
+function frame(now) {
+  draw(SHOT ? 1.35 : now / 1000);
+  if (!SHOT) requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
